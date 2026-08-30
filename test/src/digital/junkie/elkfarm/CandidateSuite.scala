@@ -54,6 +54,15 @@ class CandidateSuite extends CatsEffectSuite {
     assertEquals(Main.findCandidates(state), Seq.empty)
   }
 
+  test("findCandidates returns candidates sorted by alias name") {
+    val names = Seq("zeta", "orders", "kappa", "alpha", "users", "beta")
+    val state = State(
+      indices = names.map(n => index(s"${n}_v1")),
+      aliases = names.map(n => alias(n, s"${n}_v1"))
+    )
+    assertEquals(Main.findCandidates(state).map(_.name), names.sorted)
+  }
+
   test("selectIndex aborts cleanly with no candidates (interactive path)") {
     interceptIO[Main.Abort](Main.selectIndex(Seq.empty, None))
       .map(e => assert(e.getMessage.contains("No managed indices")))

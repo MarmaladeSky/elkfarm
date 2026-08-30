@@ -53,7 +53,7 @@ object Main
   case object PruneAll               extends Prune
   final case class PruneKeep(n: Int) extends Prune
 
-  def parsePrune(raw: String): ValidatedNel[String, Prune] =
+  def parsePrune(raw: String): ValidatedNel[String, Prune] = {
     raw.trim.toLowerCase match {
       case "all" => Validated.valid(PruneAll)
       case other =>
@@ -65,6 +65,7 @@ object Main
             )
         }
     }
+  }
 
   val pruneOpt: Opts[Option[Prune]] = Opts
     .option[String](
@@ -116,6 +117,7 @@ object Main
         else None
       }
       .toSeq
+      .sortBy(_.name)
   }
 
   def selectIndex(
