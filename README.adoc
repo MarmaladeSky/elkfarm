@@ -20,7 +20,7 @@ Run with no flags for the interactive menu, or pass options to skip the prompts:
 
 [source,sh]
 ----
-Usage: elkfarm [--url <string>] [--mappings <string>] [--alias <string>] [--workflow <string>] [--yes] [--prune <string>]
+Usage: elkfarm [--url <string>] [--auth <string>] [--aws-region <string>] [--mappings <string>] [--alias <string>] [--workflow <string>] [--yes] [--prune <string>]
 
 Manage Elasticsearch indices via aliases
 
@@ -29,6 +29,10 @@ Options and flags:
         Display this help text.
     --url <string>, -u <string>
         Elasticsearch URL
+    --auth <string>
+        Authentication method: sigv4
+    --aws-region <string>
+        AWS region for SigV4 request signing
     --mappings <string>, -m <string>
         Path to the mappings file
     --alias <string>, -a <string>
@@ -40,6 +44,13 @@ Options and flags:
     --prune <string>, -p <string>
         Delete previous index versions: 'all', or N to keep the latest N
 ----
+
+=== Authentication
+
+`--auth sigv4` signs every request with AWS Signature Version 4, for
+IAM-protected OpenSearch domains. It requires `--aws-region` and reads
+credentials from the environment: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+and, for temporary credentials, `AWS_SESSION_TOKEN`.
 
 === Workflows
 

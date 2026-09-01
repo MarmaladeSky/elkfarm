@@ -76,20 +76,46 @@ object Main
     .mapValidated(parsePrune)
     .orNone
 
+  sealed trait Auth
+  final case class AuthSigV4(region: String) extends Auth
+
+  def parseAuth(
+      method: Option[String],
+      region: Option[String]
+  ): ValidatedNel[String, Option[Auth]] = {
+    (method.map(_.trim.toLowerCase), region) match {
+      case (None, None) => Validated.valid(None)
+      case (None, Some(_)) =>
+        Validated.invalidNel("--aws-region requires --auth sigv4")
+      case (Some("sigv4"), Some(r)) => Validated.valid(Some(AuthSigV4(r)))
+      case (Some("sigv4"), None) =>
+        Validated.invalidNel("--auth sigv4 requires --aws-region")
+      case (Some(other), _) =>
+        Validated.invalidNel(s"--auth expects 'sigv4', got '$other'")
+    }
+  }
+
+  val authOpt: Opts[Option[Auth]] = (
+    Opts.option[String]("auth", "Authentication method: sigv4").orNone,
+    Opts
+      .option[String]("aws-region", "AWS region for SigV4 request signing")
+      .orNone
+  ).tupled.mapValidated { case (method, region) => parseAuth(method, region) }
+
   final class Abort(message: String) extends RuntimeException(message) {
     override def fillInStackTrace(): Throwable = this
   }
 
   def main: Opts[IO[ExitCode]] = {
-    (urlOpt, mappingsOpt, aliasOpt, workflowOpt, yesOpt, pruneOpt).mapN {
-      (url, mappings, alias, workflow, yes, prune) =>
-        execution(url, mappings, alias, workflow, yes, prune)
+    (urlOpt, authOpt, mappingsOpt, aliasOpt, workflowOpt, yesOpt, pruneOpt)
+      .mapN { (url, auth, mappings, alias, workflow, yes, prune) =>
+        execution(url, auth, mappings, alias, workflow, yes, prune)
           .as(ExitCode.Success)
           .recover { case Menu.Interrupted => ExitCode.Success }
           .recoverWith { case e: Abort =>
             IO.println(e.getMessage).as(ExitCode.Error)
           }
-    }
+      }
   }
 
   val VersionSuffix = "_v(\\d+)".r
@@ -150,15 +176,32 @@ object Main
       }
   }
 
+  def authenticatedClient(
+      client: Client[IO],
+      auth: Option[Auth]
+  ): IO[Client[IO]] = auth match {
+    case None => IO.pure(client)
+    case Some(AuthSigV4(region)) =>
+      IO.fromOption(AwsSigV4.Credentials.fromEnv)(
+        new Abort(
+          "SigV4 auth needs AWS credentials in the environment: " +
+            "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY " +
+            "(plus AWS_SESSION_TOKEN for temporary credentials)."
+        )
+      ).map(AwsSigV4.middleware[IO](_, region, service = "es")(client))
+  }
+
   def execution(
       urlArg: Option[String],
+      auth: Option[Auth],
       mappingsArg: Option[String],
       aliasArg: Option[String],
       workflowArg: Option[String],
       assumeYes: Boolean,
       prune: Option[Prune]
-  ): IO[Unit] = Elastic.clientResource[IO].use { client =>
+  ): IO[Unit] = Elastic.clientResource[IO].use { rawClient =>
     for {
+      client <- authenticatedClient(rawClient, auth)
       _ <- workflowArg match {
         case Some(w) =>
           Workflow.byName(w) match {
