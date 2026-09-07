@@ -21,12 +21,8 @@ import org.http4s.{Method, Request, Uri}
 
 import scala.util.Random
 
-/** End-to-end migration test. Assumes an Elasticsearch instance is reachable at
+/** End-to-end migration test. Needs an Elasticsearch or OpenSearch instance at
   * http://localhost:9200 with no authentication.
-  *
-  * NOTE: this test is expected to FAIL for now: the step that invokes the
-  * elkfarm tool to perform the migration is not yet wired up, so the alias is
-  * never switched to the new index and the verification below fails.
   */
 class MigrationSuite extends CatsEffectSuite {
 

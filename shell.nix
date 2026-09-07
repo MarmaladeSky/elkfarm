@@ -4,6 +4,11 @@ pkgs.mkShell {
   nativeBuildInputs = [
     pkgs.clang
     pkgs.llvm
+
+    # release.sh polls the throwaway search server with curl until it answers.
+    # git and docker come from the host PATH, which nix-shell prepends to
+    # rather than replaces.
+    pkgs.curl
   ];
 
   buildInputs = [
