@@ -52,8 +52,29 @@ object `package` extends ScalaNativeModule, ExplicitDependencies, VersionFileMod
     mvn"org.scala-native::nativelib::0.5.12",
   )
 
+  // Required to have a stable build
+  def depManagement = Task {
+    Seq(
+      mvn"org.scala-native::scala3lib::${scalaVersion()}+${scalaNativeVersion()}",
+      mvn"org.scala-native:scalalib_native0.5_2.13:2.13.18+${scalaNativeVersion()}"
+    )
+  }
+
   def releaseMode = ReleaseMode.ReleaseFast // clang -O2 (NIR optimizer on)
   def nativeLTO   = LTO.None                // mirrors sbt LTO.none
+
+  // A fully static musl binary runs on any Linux of the same architecture: no
+  // interpreter, no NEEDED entries, no RUNPATH. Only a musl toolchain with
+  // static archives can link one, so the glibc dev shell leaves it off.
+  def staticBuild = Task.Input { Task.env.contains("ELKFARM_STATIC") }
+
+  // Static archives carry no dependency list of their own, so libcrypto has to
+  // follow libs2n explicitly. Scala Native appends its own -l flags after these.
+  def staticLinkingOptions = Seq("-static", "-ls2n", "-lcrypto")
+
+  def nativeLinkingOptions = Task {
+    super.nativeLinkingOptions() ++ (if (staticBuild()) staticLinkingOptions else Nil)
+  }
 
   object test extends ScalaNativeTests {
     def testFramework = "munit.Framework"
@@ -63,4 +84,3 @@ object `package` extends ScalaNativeModule, ExplicitDependencies, VersionFileMod
   }
 
 }
-

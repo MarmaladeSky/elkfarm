@@ -9,9 +9,27 @@ Work In Progress, most boring parts are vibecoded.
 
 == Build
 
+A fully static binary that runs on any x86_64 Linux distribution:
+
+[source,sh]
+----
+nix build            # result/bin/elkfarm
+----
+
+For development, the Nix shell provides the toolchain and Mill links a regular
+glibc binary:
+
 [source,sh]
 ----
 nix-shell --run './mill nativeLink'
+----
+
+Outside Nix, any musl clang toolchain with static archives of s2n-tls and
+libcrypto on its search path works the same way:
+
+[source,sh]
+----
+ELKFARM_STATIC=1 ./mill nativeLink
 ----
 
 == Usage

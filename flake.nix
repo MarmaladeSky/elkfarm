@@ -61,49 +61,81 @@
 
         outputHashAlgo = "sha256";
         outputHashMode = "recursive";
-        outputHash = "sha256-BqukCJVspzQXnNXThP6bZFlkQGhlCF7GbBZCSVDLUF4=";
+        outputHash = "sha256-DGOvUKNyJvDkDcrXbaVvkdgYKH7NCdR2je4B7Mxk2kk=";
       };
 
-      elkfarm = pkgs.llvmPackages.stdenv.mkDerivation {
-        pname = "elkfarm";
-        inherit src version;
+      # hostPkgs decides what the binary links against: `pkgs` gives the glibc
+      # build the dev shell produces, `pkgs.pkgsStatic` a musl build from static
+      # archives that runs on any x86_64 Linux.
+      elkfarmWith =
+        hostPkgs:
+        let
+          static = hostPkgs.stdenv.hostPlatform.isStatic;
 
-        nativeBuildInputs = [
-          pkgs.jdk
-          pkgs.which
-        ];
-        buildInputs = [
-          pkgs.s2n-tls
-          pkgs.openssl
-          pkgs.zlib
-        ];
+          # The musl GCC is built without shared libraries, which folds the
+          # unwinder into libgcc.a and leaves no libgcc_eh.a; clang still asks
+          # for one on a static link, so hand it an empty archive.
+          libgccEhStub = hostPkgs.runCommandCC "libgcc_eh-stub" { } ''
+            mkdir -p $out/lib
+            $AR rcs $out/lib/libgcc_eh.a
+          '';
+        in
+        hostPkgs.llvmPackages.stdenv.mkDerivation {
+          pname = "elkfarm";
+          inherit src version;
 
-        buildPhase = ''
-          export HOME=$TMPDIR
-          cp -r ${deps}/cache .cache && chmod -R u+w .cache
-          cp -r ${deps}/coursier .coursier && chmod -R u+w .coursier
-          export XDG_CACHE_HOME=$PWD/.cache
-          export COURSIER_CACHE=$PWD/.coursier
-          export COURSIER_MODE=offline
+          nativeBuildInputs = [
+            pkgs.jdk
+            pkgs.which
+          ];
+          buildInputs = [
+            hostPkgs.s2n-tls
+            hostPkgs.openssl
+            hostPkgs.zlib
+          ]
+          ++ lib.optional static libgccEhStub;
 
-          sh ./mill --no-daemon nativeLink
-        '';
+          env = lib.optionalAttrs static { ELKFARM_STATIC = "1"; };
 
-        installPhase = ''
-          install -Dm755 out/nativeLink.dest/out $out/bin/elkfarm
-        '';
+          buildPhase = ''
+            export HOME=$TMPDIR
+            cp -r ${deps}/cache .cache && chmod -R u+w .cache
+            cp -r ${deps}/coursier .coursier && chmod -R u+w .coursier
+            export XDG_CACHE_HOME=$PWD/.cache
+            export COURSIER_CACHE=$PWD/.coursier
+            export COURSIER_MODE=offline
 
-        meta = {
-          description = "Manage Elasticsearch indices via aliases";
-          license = lib.licenses.asl20;
-          mainProgram = "elkfarm";
-          platforms = [ system ];
+            # Scala Native wants binaries literally named clang and clang++; a
+            # cross toolchain prefixes them with its target triple. Mill refuses to
+            # read files inside the workspace, hence TMPDIR.
+            mkdir $TMPDIR/llvm-bin
+            ln -s "$(command -v "$CC")" $TMPDIR/llvm-bin/clang
+            ln -s "$(command -v "$CXX")" $TMPDIR/llvm-bin/clang++
+            export LLVM_BIN=$TMPDIR/llvm-bin
+
+            sh ./mill --no-daemon nativeLink
+          '';
+
+          installPhase = ''
+            install -Dm755 out/nativeLink.dest/out $out/bin/elkfarm
+          '';
+
+          meta = {
+            description = "Manage Elasticsearch indices via aliases";
+            license = lib.licenses.asl20;
+            mainProgram = "elkfarm";
+            platforms = [ system ];
+          };
         };
-      };
+
+      elkfarm = elkfarmWith pkgs;
+      elkfarm-static = elkfarmWith pkgs.pkgsStatic;
     in
     {
       packages.${system} = {
-        default = elkfarm;
+        default = elkfarm-static;
+        static = elkfarm-static;
+        glibc = elkfarm;
         inherit deps;
       };
 
