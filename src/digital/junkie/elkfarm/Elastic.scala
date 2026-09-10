@@ -12,7 +12,7 @@ package digital.junkie.elkfarm
 
 import cats.effect.{Async, Resource}
 import cats.syntax.all.*
-import fs2.io.net.Network
+import fs2.io.net.{Network, ResolvingNetwork}
 import io.circe.{Decoder, Json}
 import io.circe.generic.semiauto.deriveDecoder
 import org.http4s.circe.CirceEntityDecoder.*
@@ -79,13 +79,13 @@ object Elastic {
     def failed: Boolean = error.isDefined || failures.nonEmpty
   }
 
-  /** A single shared HTTP client for the lifetime of a run. Acquire it once and
-    * thread it through the Elastic calls rather than building (and tearing down)
-    * a fresh connection pool per request — which matters most for the reindex
-    * poll loop that hits `_tasks` once a second.
-    */
   def clientResource[F[_]: Async: Network]: Resource[F, Client[F]] =
-    EmberClientBuilder.default[F].build
+    EmberClientBuilder
+      .default[F](using
+        Async[F],
+        ResolvingNetwork(Network[F])(Resolver.address[F])
+      )
+      .build
 
   def listIndicesAndAliases[F[_]: Async](
       client: Client[F],
@@ -227,6 +227,14 @@ object Elastic {
       created   <- status.getOrElse[Long]("created")(0L)
       updated   <- status.getOrElse[Long]("updated")(0L)
       deleted   <- status.getOrElse[Long]("deleted")(0L)
-    } yield TaskStatus(completed, total, created, updated, deleted, failures, error)
+    } yield TaskStatus(
+      completed,
+      total,
+      created,
+      updated,
+      deleted,
+      failures,
+      error
+    )
   }
 }
