@@ -54,9 +54,11 @@ class MigrationSuite extends CatsEffectSuite {
     assert(after.isObject, "after.json should be a JSON object")
 
     val docs = List(
-      Json.obj("name" -> Json.fromString("Widget"), "price" -> Json.fromInt(10)),
-      Json.obj("name" -> Json.fromString("Gadget"), "price" -> Json.fromInt(20)),
-      Json.obj("name" -> Json.fromString("Gizmo"),  "price" -> Json.fromInt(30))
+      Json
+        .obj("name" -> Json.fromString("Widget"), "price" -> Json.fromInt(10)),
+      Json
+        .obj("name" -> Json.fromString("Gadget"), "price" -> Json.fromInt(20)),
+      Json.obj("name" -> Json.fromString("Gizmo"), "price" -> Json.fromInt(30))
     )
 
     EmberClientBuilder.default[IO].build.use { client =>
@@ -64,7 +66,9 @@ class MigrationSuite extends CatsEffectSuite {
 
       def createIndex(index: String, body: Json): IO[Unit] =
         client
-          .expect[Json](Request[IO](Method.PUT, uri(s"/$index")).withEntity(body))
+          .expect[Json](
+            Request[IO](Method.PUT, uri(s"/$index")).withEntity(body)
+          )
           .void
 
       def addAlias(name: String, index: String): IO[Unit] =
@@ -131,7 +135,11 @@ class MigrationSuite extends CatsEffectSuite {
           // Assert: the alias now points at the new index and the docs moved.
           state <- Elastic.listIndicesAndAliases[IO](client, esUrl)
           target = state.aliases.find(_.alias == alias).map(_.index)
-          _ = assertEquals(target, Some(v2), "alias should point at the new index")
+          _      = assertEquals(
+            target,
+            Some(v2),
+            "alias should point at the new index"
+          )
           _        <- refresh(v2)
           migrated <- countDocs(v2)
           _ = assertEquals(

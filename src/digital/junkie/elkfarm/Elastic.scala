@@ -177,7 +177,7 @@ object Elastic {
       uri = (base / "_reindex")
         .withQueryParam("wait_for_completion", "false")
       req = Request[F](Method.POST, uri).withEntity(body)
-      resp <- client.expect[Json](req)
+      resp   <- client.expect[Json](req)
       taskId <- Async[F].fromEither(
         resp.hcursor
           .get[String]("task")
@@ -197,7 +197,7 @@ object Elastic {
     for {
       base <- Async[F].fromEither(Uri.fromString(url))
       req = Request[F](Method.GET, base / "_tasks" / taskId)
-      resp <- client.expect[Json](req)
+      resp   <- client.expect[Json](req)
       status <- Async[F].fromEither(
         decodeTaskStatus(resp)
           .leftMap(f =>

@@ -86,7 +86,7 @@ object Resolver {
 
     def query(id: Int, name: Hostname, recordType: Int): Array[Byte] = {
       val header = List(id >> 8, id, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0)
-      val qname = name.labels.flatMap { label =>
+      val qname  = name.labels.flatMap { label =>
         val bytes = label.toString.getBytes(StandardCharsets.US_ASCII).toList
         bytes.length :: bytes.map(_.toInt)
       }
@@ -146,7 +146,7 @@ object Resolver {
         flags   <- u16(2)
         qdCount <- u16(4)
         anCount <- u16(6)
-        answer <- (flags & 0xf) match {
+        answer  <- (flags & 0xf) match {
           case 0 =>
             skipQuestions(12, qdCount)
               .flatMap(addresses(_, anCount, Nil))
@@ -189,7 +189,7 @@ object Resolver {
       }
 
     def round(servers: List[IpAddress]): F[Outcome] = servers match {
-      case Nil => Monad[F].pure[Outcome](Unanswered)
+      case Nil            => Monad[F].pure[Outcome](Unanswered)
       case server :: rest =>
         settle(server, Message.A).flatMap {
           case Unanswered => round(rest)
@@ -221,7 +221,7 @@ object Resolver {
         for {
           _      <- socket.write(length ++ Chunk.array(query))
           prefix <- socket.readN(2)
-          reply <- prefix.toList match {
+          reply  <- prefix.toList match {
             case hi :: lo :: Nil =>
               socket.readN(((hi & 0xff) << 8) | (lo & 0xff))
             case _ =>
@@ -239,7 +239,7 @@ object Resolver {
       random <- Random.scalaUtilRandom[F]
       id     <- random.nextIntBounded(0x10000)
       query = Message.query(id, name, recordType)
-      reply <- exchange(server, conf.timeout, query)
+      reply  <- exchange(server, conf.timeout, query)
       answer <- Async[F].fromEither(
         Message.decode(id, reply).leftMap(MalformedReply(_))
       )
@@ -247,14 +247,14 @@ object Resolver {
 
   def resolve[F[_]: Async: Network](name: Hostname): F[IpAddress] =
     for {
-      hosts <- lines[F]("/etc/hosts")
-      conf  <- lines[F]("/etc/resolv.conf").map(ResolvConf.parse)
+      hosts   <- lines[F]("/etc/hosts")
+      conf    <- lines[F]("/etc/resolv.conf").map(ResolvConf.parse)
       address <- hostsEntry(hosts, name) match {
         case Some(known) => known.pure[F]
-        case None =>
+        case None        =>
           walk(conf)(ask(conf, name)).flatMap {
             case Outcome.Found(found) => found.pure[F]
-            case Outcome.NoSuchName =>
+            case Outcome.NoSuchName   =>
               Async[F].raiseError(new UnknownHostException(name.toString))
             case Outcome.Unanswered => Dns.forAsync[F].resolve(name)
           }

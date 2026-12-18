@@ -59,7 +59,7 @@ object Main
       case other =>
         other.toIntOption match {
           case Some(n) if n >= 0 => Validated.valid(PruneKeep(n))
-          case _ =>
+          case _                 =>
             Validated.invalidNel(
               s"--prune expects 'all' or a non-negative number, got '$raw'"
             )
@@ -84,11 +84,11 @@ object Main
       region: Option[String]
   ): ValidatedNel[String, Option[Auth]] = {
     (method.map(_.trim.toLowerCase), region) match {
-      case (None, None) => Validated.valid(None)
+      case (None, None)    => Validated.valid(None)
       case (None, Some(_)) =>
         Validated.invalidNel("--aws-region requires --auth sigv4")
       case (Some("sigv4"), Some(r)) => Validated.valid(Some(AuthSigV4(r)))
-      case (Some("sigv4"), None) =>
+      case (Some("sigv4"), None)    =>
         Validated.invalidNel("--auth sigv4 requires --aws-region")
       case (Some(other), _) =>
         Validated.invalidNel(s"--auth expects 'sigv4', got '$other'")
@@ -162,7 +162,7 @@ object Main
         case Some(a) =>
           candidates.find(_.name == a) match {
             case Some(c) => IO.pure(c)
-            case None =>
+            case None    =>
               IO.raiseError(
                 new Abort(s"Alias '$a' not found among managed aliases.")
               )
@@ -180,7 +180,7 @@ object Main
       client: Client[IO],
       auth: Option[Auth]
   ): IO[Client[IO]] = auth match {
-    case None => IO.pure(client)
+    case None                    => IO.pure(client)
     case Some(AuthSigV4(region)) =>
       IO.fromOption(AwsSigV4.Credentials.fromEnv)(
         new Abort(
@@ -202,11 +202,11 @@ object Main
   ): IO[Unit] = Elastic.clientResource[IO].use { rawClient =>
     for {
       client <- authenticatedClient(rawClient, auth)
-      _ <- workflowArg match {
+      _      <- workflowArg match {
         case Some(w) =>
           Workflow.byName(w) match {
             case Some(m) => IO.pure(m)
-            case None =>
+            case None    =>
               IO.raiseError(
                 new Abort(
                   s"Workflow '$w' not found. Available: ${Workflow.all.map(_.title).mkString(", ")}"
@@ -237,14 +237,14 @@ object Main
       nextIndexName = s"${index.name}_v$newVersion"
       mappingsFile <- mappingsArg match {
         case Some(path) => IO.pure(new File(path))
-        case None =>
+        case None       =>
           Menu.searchFiles[IO](
             title = "Select mappings",
             start = "./"
           )
       }
       fileMapping <- readJsonFile(mappingsFile)
-      _ <- printPlan(
+      _           <- printPlan(
         url = esUrl,
         alias = index.name,
         newIndex = nextIndexName,
@@ -399,7 +399,7 @@ object Main
       _ <- IO.whenA(!assumeYes) {
         for {
           del <- Menu.yesNo[IO](s"Delete the incomplete index $dest?")
-          _ <- IO.whenA(del) {
+          _   <- IO.whenA(del) {
             Spinner(s"Deleting $dest")(
               Elastic.deleteIndex[IO](client, url, dest)
             ).void
@@ -426,10 +426,10 @@ object Main
     }
 
     val failureLines = failures.take(Max).map { f =>
-      val c     = f.hcursor
-      val id    = c.get[String]("id").toOption.getOrElse("?")
-      val cause = c.downField("cause")
-      val tpe   = cause.get[String]("type").toOption
+      val c      = f.hcursor
+      val id     = c.get[String]("id").toOption.getOrElse("?")
+      val cause  = c.downField("cause")
+      val tpe    = cause.get[String]("type").toOption
       val reason = reasonOf(cause)
         .orElse(reasonOf(c))
         .getOrElse(f.noSpaces)

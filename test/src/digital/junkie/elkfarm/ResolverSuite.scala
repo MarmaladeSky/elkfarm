@@ -26,9 +26,9 @@ class ResolverSuite extends CatsEffectSuite {
 
   def bytes(xs: List[Int]): Array[Byte] = xs.map(_.toByte).toArray
   def label(s: String): List[Int]       = s.length :: s.map(_.toInt).toList
-  def name(s: String): Hostname =
+  def name(s: String): Hostname         =
     Hostname.fromString(s).getOrElse(fail(s"not a hostname: $s"))
-  val exampleCom: List[Int]             = label("example") ++ label("com") :+ 0
+  val exampleCom: List[Int] = label("example") ++ label("com") :+ 0
 
   test("resolv.conf keeps the nameserver order and honours options") {
     val parsed = ResolvConf.parse(
@@ -139,7 +139,7 @@ class ResolverSuite extends CatsEffectSuite {
   }
 
   test("no A record makes the same server answer for AAAA") {
-    val v6 = ip"2001:db8::1"
+    val v6  = ip"2001:db8::1"
     val ask = (server: IpAddress, recordType: Int) =>
       IO.pure(
         Either.cond(

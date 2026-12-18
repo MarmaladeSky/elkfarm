@@ -43,8 +43,8 @@ object AwsSigV4 {
       service: String
   )(client: Client[F]): Client[F] = Client { request =>
     val signed = for {
-      body <- request.body.compile.to(Chunk)
-      now  <- Clock[F].realTime
+      body   <- request.body.compile.to(Chunk)
+      now    <- Clock[F].realTime
       result <- Async[F].fromEither(
         signRequest(request, body, now.toSeconds, credentials, region, service)
           .leftMap(new RuntimeException(_))
@@ -69,7 +69,7 @@ object AwsSigV4 {
       case Some(host) =>
         val (dateStamp, dateTime) = formatTimestamp(epochSecond)
         val payloadHash           = sha256Hex(body.toArray)
-        val hostValue = host.renderString +
+        val hostValue             = host.renderString +
           request.uri.port.fold("")(p => s":$p")
         val contentType = request.headers.headers
           .find(_.name.toString.equalsIgnoreCase("content-type"))
@@ -90,7 +90,7 @@ object AwsSigV4 {
           payloadHash
         )
         val credentialScope = scope(dateStamp, region, service)
-        val sig = signature(
+        val sig             = signature(
           credentials.secretAccessKey,
           dateStamp,
           dateTime,
@@ -202,7 +202,7 @@ object AwsSigV4 {
       preserveSlash: Boolean = false
   ): String =
     utf8(value).map { b =>
-      val c = b.toInt.toChar
+      val c          = b.toInt.toChar
       val unreserved = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
         (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' ||
         c == '~' || (preserveSlash && c == '/')

@@ -17,7 +17,7 @@ case class ManagedIndex(
 ) {
 
   def currentIndexName: String = s"${name}_v$currentIndex"
-  
+
   def nextIndexVersion: Int = existingIndices.toSet.+(currentIndex).max + 1
 
 }

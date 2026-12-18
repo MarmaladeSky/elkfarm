@@ -257,7 +257,7 @@ object Menu {
               }
             case 'k' => current = math.max(0, current - 1)
             case 'j' => current = math.min(n - 1, current + 1)
-            case 32 => // Space: toggle the highlighted option
+            case 32  => // Space: toggle the highlighted option
               if (selected.contains(current)) selected -= current
               else selected += current
             case 10 | 13 => done = true       // Enter: confirm selection
@@ -329,7 +329,7 @@ object Menu {
     * start with the prefix, sorted by name.
     */
   private def listPathMatches(query: String): Seq[File] = {
-    val slash = query.lastIndexOf('/')
+    val slash             = query.lastIndexOf('/')
     val (dirName, prefix) =
       if (slash < 0) (".", query)
       else (query.substring(0, slash + 1), query.substring(slash + 1))
@@ -359,7 +359,7 @@ object Menu {
           case 3       => throw Interrupted // Ctrl-C: abort cleanly
           case 10 | 13 => done = true       // Enter
           case -1      => done = true       // EOF (Ctrl-D)
-          case 127 | 8 => // Backspace
+          case 127 | 8 =>                   // Backspace
             if (sb.nonEmpty) {
               sb.deleteCharAt(sb.length - 1)
               print("\b \b"); Console.flush()
