@@ -22,7 +22,7 @@ object `package`
   def publishVersion = Task { currentVersion().toString }
 
   def scalaVersion       = "3.3.9"
-  def scalaNativeVersion = "0.5.13"
+  def scalaNativeVersion = "0.5.14"
 
   def scalacOptions = Task {
     super.scalacOptions() ++
@@ -51,8 +51,8 @@ object `package`
     mvn"com.comcast::ip4s-core::3.8.0",
     mvn"com.monovore::decline::2.6.2",
     mvn"com.monovore::decline-effect::2.6.2",
-    mvn"org.scala-native::clib::0.5.13",
-    mvn"org.scala-native::nativelib::0.5.13"
+    mvn"org.scala-native::clib::${scalaNativeVersion()}",
+    mvn"org.scala-native::nativelib::${scalaNativeVersion()}"
   )
 
   // Required to have a stable build

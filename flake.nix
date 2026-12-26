@@ -61,7 +61,7 @@
 
         outputHashAlgo = "sha256";
         outputHashMode = "recursive";
-        outputHash = "sha256-T1PzBm2Dx3uMG/z2hWaB/wILKTWGQZAWLrw6UPZ8C98=";
+        outputHash = "sha256-P+/jy+qrEJAb+sUPc1U5LZphKpSnyFfizJffYfsGo7E=";
       };
 
       # hostPkgs decides what the binary links against: `pkgs` gives the glibc
