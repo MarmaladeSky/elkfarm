@@ -1,5 +1,5 @@
 //| mill-jvm-version: system
-//| mill-version: 1.4.1-jvm
+//| mill-version: 1.4.2-jvm
 //| mvnDeps:
 //|   - org.typelevel::scalac-options:0.1.11
 //|   - digital.junkie::mill-explicit-dependencies:$MILL_VERSION
@@ -14,8 +14,10 @@ import org.typelevel.scalacoptions.*
 import digital.junkie.milledependencies.ExplicitDependencies
 import mill.contrib.versionfile.VersionFileModule
 
-
-object `package` extends ScalaNativeModule, ExplicitDependencies, VersionFileModule {
+object `package`
+    extends ScalaNativeModule,
+      ExplicitDependencies,
+      VersionFileModule {
 
   def publishVersion = Task { currentVersion().toString }
 
@@ -50,7 +52,7 @@ object `package` extends ScalaNativeModule, ExplicitDependencies, VersionFileMod
     mvn"com.monovore::decline::2.6.2",
     mvn"com.monovore::decline-effect::2.6.2",
     mvn"org.scala-native::clib::0.5.13",
-    mvn"org.scala-native::nativelib::0.5.13",
+    mvn"org.scala-native::nativelib::0.5.13"
   )
 
   // Required to have a stable build
@@ -74,12 +76,13 @@ object `package` extends ScalaNativeModule, ExplicitDependencies, VersionFileMod
   def staticLinkingOptions = Seq("-static", "-ls2n", "-lcrypto")
 
   def nativeLinkingOptions = Task {
-    super.nativeLinkingOptions() ++ (if (staticBuild()) staticLinkingOptions else Nil)
+    super.nativeLinkingOptions() ++ (if (staticBuild()) staticLinkingOptions
+                                     else Nil)
   }
 
   object test extends ScalaNativeTests {
     def testFramework = "munit.Framework"
-    def mvnDeps = Task {
+    def mvnDeps       = Task {
       Seq(
         mvn"org.typelevel::munit-cats-effect::2.2.1",
         mvn"org.scala-native::test-interface::${build.scalaNativeVersion()}"
