@@ -79,6 +79,16 @@
             mkdir -p $out/lib
             $AR rcs $out/lib/libgcc_eh.a
           '';
+
+          #   fs2-io ------------> s2n --+
+          #   fs2-core (hashing) --------+--> libcrypto (OpenSSL)
+          #
+          # nixpkgs builds s2n against aws-lc, a second crypto library the static
+          # link cannot satisfy, so s2n is built against OpenSSL instead.
+          # S2N_AWSLC_DIST_PKG forces aws-lc.
+          s2n-tls = (hostPkgs.s2n-tls.override { aws-lc = hostPkgs.openssl; }).overrideAttrs (old: {
+            cmakeFlags = lib.remove (lib.cmakeBool "S2N_AWSLC_DIST_PKG" true) old.cmakeFlags;
+          });
         in
         hostPkgs.llvmPackages.stdenv.mkDerivation {
           pname = "elkfarm";
@@ -89,7 +99,7 @@
             pkgs.which
           ];
           buildInputs = [
-            hostPkgs.s2n-tls
+            s2n-tls
             hostPkgs.openssl
             hostPkgs.zlib
           ]
